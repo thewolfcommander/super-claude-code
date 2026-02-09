@@ -7,7 +7,9 @@ from fastapi import APIRouter, HTTPException, Query
 
 from core.claude_manager import claude_manager
 from core.session_store import session_store
+from core.terminal_streamer import terminal_streamer
 from exceptions import SessionNotFoundError
+from features.config.router import _runtime_config
 from features.sessions.models import SessionCreate, SessionFork
 from models import SessionInfo
 
@@ -41,6 +43,13 @@ async def create_session(data: SessionCreate):
         display_name=data.display_name or "",
     )
     await session_store.create(session)
+
+    # Open a dedicated terminal window for this session (if enabled)
+    if _runtime_config.get("open_terminal_on_session", True):
+        await terminal_streamer.open_session(
+            session_id, data.project_dir, model=data.model or "claude-sonnet-4-5-20250929"
+        )
+
     return {"sessionId": session_id, "status": "created"}
 
 
@@ -87,3 +96,16 @@ async def fork_session(session_id: str, data: SessionFork):
     )
     await session_store.create(new_session)
     return {"newSessionId": new_session_id, "status": "forked"}
+
+
+@router.post("/{session_id}/terminal")
+async def open_terminal(session_id: str):
+    """Open (or reopen) a macOS Terminal window for a session."""
+    session = await session_store.get(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    await terminal_streamer.open_session(
+        session_id, session.project_dir, model=session.model
+    )
+    return {"status": "opened", "sessionId": session_id}

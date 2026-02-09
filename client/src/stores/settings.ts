@@ -14,6 +14,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const allowedTools = ref<string[]>([])
   const mcpServers = ref<Record<string, McpServerConfig>>({})
   const projectDir = ref('')
+  const openTerminalOnSession = ref(true)
 
   const availableModels = ref<ModelInfo[]>([])
   const availableTools = ref<ToolInfo[]>([])
@@ -59,6 +60,7 @@ export const useSettingsStore = defineStore('settings', () => {
       systemPrompt.value = config.system_prompt
       allowedTools.value = config.allowed_tools
       mcpServers.value = config.mcp_servers
+      if (config.open_terminal_on_session !== undefined) openTerminalOnSession.value = config.open_terminal_on_session
     } catch {
       // Use defaults
     }
@@ -72,6 +74,7 @@ export const useSettingsStore = defineStore('settings', () => {
       system_prompt: systemPrompt.value,
       allowed_tools: allowedTools.value,
       mcp_servers: mcpServers.value,
+      open_terminal_on_session: openTerminalOnSession.value,
     })
   }
 
@@ -102,6 +105,7 @@ export const useSettingsStore = defineStore('settings', () => {
         if (parsed.permissionMode) permissionMode.value = parsed.permissionMode
         if (parsed.maxBudgetUsd) maxBudgetUsd.value = parsed.maxBudgetUsd
         if (parsed.projectDir) projectDir.value = parsed.projectDir
+        if (parsed.openTerminalOnSession !== undefined) openTerminalOnSession.value = parsed.openTerminalOnSession
       } catch {
         // ignore
       }
@@ -114,6 +118,7 @@ export const useSettingsStore = defineStore('settings', () => {
       permissionMode: permissionMode.value,
       maxBudgetUsd: maxBudgetUsd.value,
       projectDir: projectDir.value,
+      openTerminalOnSession: openTerminalOnSession.value,
     }))
   }
 
@@ -125,6 +130,7 @@ export const useSettingsStore = defineStore('settings', () => {
     allowedTools,
     mcpServers,
     projectDir,
+    openTerminalOnSession,
     availableModels,
     availableTools,
     cliStatus,

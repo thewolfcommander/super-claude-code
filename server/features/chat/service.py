@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 
 from core.claude_manager import claude_manager
 from core.session_store import session_store
+from core.terminal_streamer import terminal_streamer
+from features.config.router import _runtime_config
 from models import SessionInfo
 
 logger = logging.getLogger(__name__)
@@ -44,6 +46,17 @@ async def handle_chat_send(
             )
         )
 
+        # Open a dedicated terminal window for this session (if enabled)
+        if _runtime_config.get("open_terminal_on_session", True):
+            logger.info(f"Opening terminal for new session {session_id}")
+            await terminal_streamer.open_session(
+                session_id, project_dir, model=model or "claude-sonnet-4-5-20250929"
+            )
+
+    # Write the user prompt to the terminal
+    terminal_streamer.write_user_prompt(session_id, prompt)
+
+    message = None
     async for message in claude_manager.send_message(
         session_id=session_id,
         prompt=prompt,
@@ -52,6 +65,7 @@ async def handle_chat_send(
         max_turns=max_turns,
         max_budget_usd=max_budget_usd,
     ):
+        terminal_streamer.write_message(session_id, message)
         yield message
 
     # Update session metadata after completion

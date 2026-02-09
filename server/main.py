@@ -182,6 +182,7 @@ from features.projects.router import router as projects_router  # noqa: E402
 from features.git.router import router as git_router  # noqa: E402
 from features.config.router import router as config_router  # noqa: E402
 from features.deploy.router import router as deploy_router  # noqa: E402
+from features.commands.router import router as commands_router  # noqa: E402
 
 app.include_router(chat_router)
 app.include_router(sessions_router, prefix="/api/v1/sessions", tags=["sessions"])
@@ -189,3 +190,4 @@ app.include_router(projects_router, prefix="/api/v1/projects", tags=["projects"]
 app.include_router(git_router, prefix="/api/v1/git", tags=["git"])
 app.include_router(config_router, prefix="/api/v1/config", tags=["config"])
 app.include_router(deploy_router, prefix="/api/v1/deploy", tags=["deploy"])
+app.include_router(commands_router, prefix="/api/v1/commands", tags=["commands"])

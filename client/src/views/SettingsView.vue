@@ -222,6 +222,26 @@ const permissionModes: { value: PermissionMode; label: string; desc: string }[] 
           />
         </section>
 
+        <!-- Terminal -->
+        <section class="bg-surface-900 border border-surface-800 rounded-lg p-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-medium text-surface-200">Open Terminal on New Session</h3>
+              <p class="text-xs text-surface-500 mt-1">Automatically open a macOS Terminal window that streams the conversation when a session starts.</p>
+            </div>
+            <button
+              @click="settingsStore.openTerminalOnSession = !settingsStore.openTerminalOnSession"
+              class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
+              :class="settingsStore.openTerminalOnSession ? 'bg-accent-500' : 'bg-surface-700'"
+            >
+              <span
+                class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
+                :class="settingsStore.openTerminalOnSession ? 'translate-x-5' : 'translate-x-0'"
+              />
+            </button>
+          </div>
+        </section>
+
         <!-- System Prompt -->
         <section class="bg-surface-900 border border-surface-800 rounded-lg p-5">
           <h3 class="text-sm font-medium text-surface-200 mb-3">Custom System Prompt</h3>
