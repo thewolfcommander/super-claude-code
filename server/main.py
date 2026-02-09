@@ -105,9 +105,37 @@ async def lifespan(app: FastAPI):
             "Or set CLAUDE_CLI_PATH in .env to the path of your claude binary."
         )
 
+    # Detect and auto-start code-server
+    from core.code_server_manager import code_server_manager
+    await code_server_manager.detect()
+    cs_status = code_server_manager.status()
+    if cs_status["installed"]:
+        logger.info(f"code-server found: {cs_status['path']} (version: {cs_status['version']})")
+        if settings.code_server_auto_start:
+            # Resolve project dir: last used → most recent session → project root
+            auto_dir = code_server_manager.get_last_project_dir()
+            if not auto_dir:
+                try:
+                    sessions = await session_store.list_all(limit=1)
+                    if sessions:
+                        auto_dir = sessions[0].project_dir
+                except Exception:
+                    pass
+            if not auto_dir:
+                import pathlib
+                auto_dir = str(pathlib.Path(__file__).resolve().parent.parent)
+            try:
+                await code_server_manager.start(auto_dir)
+                logger.info(f"code-server auto-started for {auto_dir}")
+            except Exception as e:
+                logger.warning(f"code-server auto-start failed: {e}")
+    else:
+        logger.info("code-server not found. Install: https://coder.com/docs/install")
+
     yield
 
     # Shutdown
+    await code_server_manager.stop()
     from core.claude_manager import claude_manager
     await claude_manager.shutdown()
     await session_store.close()
@@ -183,6 +211,7 @@ from features.git.router import router as git_router  # noqa: E402
 from features.config.router import router as config_router  # noqa: E402
 from features.deploy.router import router as deploy_router  # noqa: E402
 from features.commands.router import router as commands_router  # noqa: E402
+from features.code_server.router import router as code_server_router  # noqa: E402
 
 app.include_router(chat_router)
 app.include_router(sessions_router, prefix="/api/v1/sessions", tags=["sessions"])
@@ -191,3 +220,4 @@ app.include_router(git_router, prefix="/api/v1/git", tags=["git"])
 app.include_router(config_router, prefix="/api/v1/config", tags=["config"])
 app.include_router(deploy_router, prefix="/api/v1/deploy", tags=["deploy"])
 app.include_router(commands_router, prefix="/api/v1/commands", tags=["commands"])
+app.include_router(code_server_router, prefix="/api/v1/code-server", tags=["code-server"])

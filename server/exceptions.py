@@ -34,3 +34,12 @@ class ClaudeSDKError(DashboardException):
             code="CLAUDE_SDK_ERROR",
             status_code=502,
         )
+
+
+class CodeServerError(DashboardException):
+    def __init__(self, message: str):
+        super().__init__(
+            message=f"code-server error: {message}",
+            code="CODE_SERVER_ERROR",
+            status_code=500,
+        )

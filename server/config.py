@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     default_permission_mode: str = "acceptEdits"
     max_budget_usd: float = 5.0
 
+    # code-server (embedded VS Code editor)
+    code_server_path: str = ""  # auto-detect if empty
+    code_server_port: int = 8443
+    code_server_auto_start: bool = True  # auto-start with backend
+    code_server_data_dir: str = "./data/code-server"  # state persistence dir
+
     # CORS
     allowed_origins: list[str] = ["http://localhost:5173"]
 

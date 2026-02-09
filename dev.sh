@@ -67,7 +67,10 @@ FRONTEND_PID=$!
 echo -e "\n${CYAN}========================================${NC}"
 echo -e "${CYAN}  Dashboard:  http://localhost:5173${NC}"
 echo -e "${CYAN}  API:        http://localhost:8000${NC}"
-echo -e "${CYAN}  Press Ctrl+C to stop both servers${NC}"
+if command -v code-server &>/dev/null; then
+  echo -e "${CYAN}  VS Code:    http://localhost:8443${NC}"
+fi
+echo -e "${CYAN}  Press Ctrl+C to stop all servers${NC}"
 echo -e "${CYAN}========================================${NC}\n"
 
 wait
