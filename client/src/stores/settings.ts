@@ -1,0 +1,102 @@
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
+import type { PermissionMode, McpServerConfig, ModelInfo, ToolInfo } from '@/types/settings'
+import { api } from '@/services/api'
+
+export const useSettingsStore = defineStore('settings', () => {
+  const model = ref('claude-sonnet-4-5-20250929')
+  const permissionMode = ref<PermissionMode>('acceptEdits')
+  const maxBudgetUsd = ref(5.0)
+  const systemPrompt = ref('')
+  const allowedTools = ref<string[]>([])
+  const mcpServers = ref<Record<string, McpServerConfig>>({})
+  const projectDir = ref('')
+
+  const availableModels = ref<ModelInfo[]>([])
+  const availableTools = ref<ToolInfo[]>([])
+
+  async function fetchConfig() {
+    try {
+      const config = await api.get<any>('/config')
+      model.value = config.model
+      permissionMode.value = config.permission_mode
+      maxBudgetUsd.value = config.max_budget_usd
+      systemPrompt.value = config.system_prompt
+      allowedTools.value = config.allowed_tools
+      mcpServers.value = config.mcp_servers
+    } catch {
+      // Use defaults
+    }
+  }
+
+  async function saveConfig() {
+    await api.put('/config', {
+      model: model.value,
+      permission_mode: permissionMode.value,
+      max_budget_usd: maxBudgetUsd.value,
+      system_prompt: systemPrompt.value,
+      allowed_tools: allowedTools.value,
+      mcp_servers: mcpServers.value,
+    })
+  }
+
+  async function fetchModels() {
+    try {
+      const res = await api.get<{ models: ModelInfo[] }>('/config/models')
+      availableModels.value = res.models
+    } catch {
+      // Use defaults
+    }
+  }
+
+  async function fetchTools() {
+    try {
+      const res = await api.get<{ tools: ToolInfo[] }>('/config/tools')
+      availableTools.value = res.tools
+    } catch {
+      // Use defaults
+    }
+  }
+
+  function loadFromStorage() {
+    const stored = localStorage.getItem('claude-dashboard-settings')
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored)
+        if (parsed.model) model.value = parsed.model
+        if (parsed.permissionMode) permissionMode.value = parsed.permissionMode
+        if (parsed.maxBudgetUsd) maxBudgetUsd.value = parsed.maxBudgetUsd
+        if (parsed.projectDir) projectDir.value = parsed.projectDir
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  function saveToStorage() {
+    localStorage.setItem('claude-dashboard-settings', JSON.stringify({
+      model: model.value,
+      permissionMode: permissionMode.value,
+      maxBudgetUsd: maxBudgetUsd.value,
+      projectDir: projectDir.value,
+    }))
+  }
+
+  return {
+    model,
+    permissionMode,
+    maxBudgetUsd,
+    systemPrompt,
+    allowedTools,
+    mcpServers,
+    projectDir,
+    availableModels,
+    availableTools,
+    fetchConfig,
+    saveConfig,
+    fetchModels,
+    fetchTools,
+    loadFromStorage,
+    saveToStorage,
+  }
+})

@@ -1,0 +1,83 @@
+"""REST endpoints for configuration management."""
+
+import logging
+
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+from config import settings
+from models import ModelOption, PermissionMode
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter()
+
+
+class ConfigResponse(BaseModel):
+    model: str
+    permission_mode: str
+    max_budget_usd: float
+    allowed_tools: list[str]
+    system_prompt: str
+    mcp_servers: dict
+
+
+class ConfigUpdate(BaseModel):
+    model: str | None = None
+    permission_mode: str | None = None
+    max_budget_usd: float | None = None
+    allowed_tools: list[str] | None = None
+    system_prompt: str | None = None
+    mcp_servers: dict | None = None
+
+
+# In-memory runtime config (persists for server lifetime)
+_runtime_config = {
+    "model": settings.default_model,
+    "permission_mode": settings.default_permission_mode,
+    "max_budget_usd": settings.max_budget_usd,
+    "allowed_tools": [],
+    "system_prompt": "",
+    "mcp_servers": {},
+}
+
+
+@router.get("")
+async def get_config():
+    return ConfigResponse(**_runtime_config)
+
+
+@router.put("")
+async def update_config(data: ConfigUpdate):
+    for key, value in data.model_dump(exclude_none=True).items():
+        _runtime_config[key] = value
+    return {"status": "updated", "config": ConfigResponse(**_runtime_config)}
+
+
+@router.get("/models")
+async def list_models():
+    return {
+        "models": [
+            {"id": ModelOption.OPUS, "name": "Claude Opus 4.6", "description": "Most capable"},
+            {"id": ModelOption.SONNET, "name": "Claude Sonnet 4.5", "description": "Balanced"},
+            {"id": ModelOption.HAIKU, "name": "Claude Haiku 4.5", "description": "Fast & light"},
+        ]
+    }
+
+
+@router.get("/tools")
+async def list_tools():
+    return {
+        "tools": [
+            {"name": "Bash", "description": "Execute shell commands"},
+            {"name": "Read", "description": "Read file contents"},
+            {"name": "Write", "description": "Write file contents"},
+            {"name": "Edit", "description": "Edit file contents"},
+            {"name": "Glob", "description": "Find files by pattern"},
+            {"name": "Grep", "description": "Search file contents"},
+            {"name": "Task", "description": "Launch subagents"},
+            {"name": "WebFetch", "description": "Fetch web content"},
+            {"name": "WebSearch", "description": "Search the web"},
+            {"name": "NotebookEdit", "description": "Edit Jupyter notebooks"},
+        ]
+    }
