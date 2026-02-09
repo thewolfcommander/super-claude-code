@@ -36,3 +36,15 @@ class ValidateDirectoryResponse(BaseModel):
     has_git: bool = False
     has_claude: bool = False
     has_package_json: bool = False
+
+
+class ListDirsRequest(BaseModel):
+    path: str
+
+
+class DirEntry(BaseModel):
+    name: str
+    path: str
+    has_git: bool = False
+    has_claude: bool = False
+    has_package_json: bool = False

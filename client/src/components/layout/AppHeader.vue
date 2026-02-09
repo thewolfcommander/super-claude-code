@@ -4,21 +4,20 @@ import { FolderOpen, Wifi, WifiOff, Terminal, ShieldCheck, ShieldAlert } from 'l
 import { useWebSocket } from '@/composables/useWebSocket'
 import { useSettingsStore } from '@/stores/settings'
 import { useProjectStore } from '@/stores/project'
+import BaseModal from '@/components/common/BaseModal.vue'
+import FolderPicker from '@/components/common/FolderPicker.vue'
 
 const { connectionState } = useWebSocket()
 const settingsStore = useSettingsStore()
 const projectStore = useProjectStore()
 
-const showDirInput = ref(false)
-const dirInput = ref(projectStore.projectDir || '')
+const showFolderPicker = ref(false)
 
-function setDir() {
-  if (dirInput.value.trim()) {
-    projectStore.setProjectDir(dirInput.value.trim())
-    settingsStore.projectDir = dirInput.value.trim()
-    settingsStore.saveToStorage()
-  }
-  showDirInput.value = false
+function onFolderSelected(path: string) {
+  projectStore.setProjectDir(path)
+  settingsStore.projectDir = path
+  settingsStore.saveToStorage()
+  showFolderPicker.value = false
 }
 
 function modelLabel(id: string): string {
@@ -34,25 +33,12 @@ function modelLabel(id: string): string {
     <!-- Project directory -->
     <div class="flex items-center gap-2 flex-1 min-w-0">
       <FolderOpen class="w-4 h-4 text-surface-400 shrink-0" />
-      <template v-if="showDirInput">
-        <input
-          v-model="dirInput"
-          type="text"
-          class="flex-1 bg-surface-800 border border-surface-700 rounded px-2 py-1 text-sm text-surface-100 focus:outline-none focus:border-accent-500"
-          placeholder="/path/to/project"
-          @keyup.enter="setDir"
-          @blur="showDirInput = false"
-          autofocus
-        />
-      </template>
-      <template v-else>
-        <button
-          class="text-sm text-surface-300 hover:text-surface-100 truncate text-left"
-          @click="showDirInput = true; dirInput = projectStore.projectDir"
-        >
-          {{ projectStore.projectDir || 'Click to set project directory...' }}
-        </button>
-      </template>
+      <button
+        class="text-sm text-surface-300 hover:text-surface-100 truncate text-left transition-colors"
+        @click="showFolderPicker = true"
+      >
+        {{ projectStore.projectDir || 'Click to select project folder...' }}
+      </button>
     </div>
 
     <!-- Model badge -->
@@ -100,5 +86,17 @@ function modelLabel(id: string): string {
         :class="connectionState === 'connected' ? 'text-success-500' : 'text-surface-500'"
       />
     </div>
+
+    <!-- Folder picker modal -->
+    <BaseModal
+      title="Select Project Folder"
+      :show="showFolderPicker"
+      @close="showFolderPicker = false"
+    >
+      <FolderPicker
+        :current-dir="projectStore.projectDir"
+        @select="onFolderSelected"
+      />
+    </BaseModal>
   </header>
 </template>

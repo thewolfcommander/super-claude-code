@@ -8,7 +8,9 @@ from fastapi import APIRouter, HTTPException
 
 from features.projects.models import (
     BrowseRequest,
+    DirEntry,
     FileNode,
+    ListDirsRequest,
     ReadFileRequest,
     ValidateDirectoryRequest,
     ValidateDirectoryResponse,
@@ -87,6 +89,43 @@ async def list_recent_directories():
     sessions = await session_store.list_all(limit=50)
     dirs = list(dict.fromkeys(s.project_dir for s in sessions))
     return {"directories": dirs[:20]}
+
+
+@router.post("/list-dirs")
+async def list_dirs(data: ListDirsRequest):
+    """List subdirectories of a path for the folder picker.
+
+    Unlike /browse, this shows all directories (including hidden ones
+    like .config), returns only directories (no files), and annotates
+    each with project markers (git, CLAUDE.md, package.json).
+    """
+    path = os.path.expanduser(data.path)
+    if not os.path.isdir(path):
+        raise HTTPException(status_code=400, detail=f"Not a directory: {path}")
+
+    dirs: list[DirEntry] = []
+    try:
+        entries = sorted(os.scandir(path), key=lambda e: e.name.lower())
+        for entry in entries:
+            if not entry.is_dir(follow_symlinks=False):
+                continue
+            if entry.name == ".DS_Store":
+                continue
+            dirs.append(DirEntry(
+                name=entry.name,
+                path=entry.path,
+                has_git=os.path.isdir(os.path.join(entry.path, ".git")),
+                has_claude=os.path.isfile(os.path.join(entry.path, "CLAUDE.md")),
+                has_package_json=os.path.isfile(os.path.join(entry.path, "package.json")),
+            ))
+    except PermissionError:
+        pass
+
+    return {
+        "path": os.path.abspath(path),
+        "parent": os.path.dirname(os.path.abspath(path)),
+        "dirs": dirs,
+    }
 
 
 def _build_tree(path: str, depth: int, current_depth: int = 0) -> list[FileNode]:

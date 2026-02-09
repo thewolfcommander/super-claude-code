@@ -24,4 +24,11 @@ export const projectService = {
 
   recentDirectories: () =>
     api.get<{ directories: string[] }>('/projects/directories'),
+
+  listDirs: (path: string) =>
+    api.post<{
+      path: string
+      parent: string
+      dirs: { name: string; path: string; has_git: boolean; has_claude: boolean; has_package_json: boolean }[]
+    }>('/projects/list-dirs', { path }),
 }
