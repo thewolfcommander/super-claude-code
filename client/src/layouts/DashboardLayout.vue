@@ -16,6 +16,7 @@ onMounted(() => {
   connect()
   settingsStore.loadFromStorage()
   projectStore.loadFromStorage()
+  settingsStore.fetchCliStatus()
   settingsStore.fetchConfig()
   settingsStore.fetchModels()
   settingsStore.fetchTools()

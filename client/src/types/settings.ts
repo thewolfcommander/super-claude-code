@@ -19,6 +19,15 @@ export interface McpServerConfig {
   env?: Record<string, string>
 }
 
+export interface CliStatus {
+  installed: boolean
+  path: string | null
+  version: string | null
+  cli_name: string | null
+  authenticated: boolean
+  account: string | null
+}
+
 export interface DashboardConfig {
   model: string
   permissionMode: PermissionMode

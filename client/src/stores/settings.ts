@@ -1,7 +1,10 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
-import type { PermissionMode, McpServerConfig, ModelInfo, ToolInfo } from '@/types/settings'
+import { ref, computed } from 'vue'
+import type { PermissionMode, McpServerConfig, ModelInfo, ToolInfo, CliStatus } from '@/types/settings'
 import { api } from '@/services/api'
+
+const CLI_STATUS_URL = '/cli/status'
+const CLI_REFRESH_URL = '/cli/refresh'
 
 export const useSettingsStore = defineStore('settings', () => {
   const model = ref('claude-sonnet-4-5-20250929')
@@ -14,6 +17,38 @@ export const useSettingsStore = defineStore('settings', () => {
 
   const availableModels = ref<ModelInfo[]>([])
   const availableTools = ref<ToolInfo[]>([])
+
+  // Claude CLI status
+  const cliStatus = ref<CliStatus>({
+    installed: false,
+    path: null,
+    version: null,
+    cli_name: null,
+    authenticated: false,
+    account: null,
+  })
+
+  const serverReachable = ref(false)
+
+  const cliReady = computed(() => cliStatus.value.installed && cliStatus.value.authenticated)
+
+  async function fetchCliStatus() {
+    try {
+      cliStatus.value = await api.get<CliStatus>(CLI_STATUS_URL)
+      serverReachable.value = true
+    } catch {
+      serverReachable.value = false
+    }
+  }
+
+  async function refreshCliStatus() {
+    try {
+      cliStatus.value = await api.post<CliStatus>(CLI_REFRESH_URL)
+      serverReachable.value = true
+    } catch {
+      serverReachable.value = false
+    }
+  }
 
   async function fetchConfig() {
     try {
@@ -92,6 +127,11 @@ export const useSettingsStore = defineStore('settings', () => {
     projectDir,
     availableModels,
     availableTools,
+    cliStatus,
+    cliReady,
+    serverReachable,
+    fetchCliStatus,
+    refreshCliStatus,
     fetchConfig,
     saveConfig,
     fetchModels,

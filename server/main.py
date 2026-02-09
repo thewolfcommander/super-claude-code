@@ -1,6 +1,8 @@
 """FastAPI application entry point for Claude Code Dashboard."""
 
+import asyncio
 import logging
+import re
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -9,13 +11,77 @@ from fastapi.responses import JSONResponse
 
 from config import settings
 from exceptions import DashboardException
-from models import HealthResponse
+from models import CliStatus, HealthResponse
 
 logger = logging.getLogger(__name__)
+
+# Cached CLI status — refreshed on startup and via endpoint
+_cli_status = CliStatus()
+
+
+async def detect_cli() -> CliStatus:
+    """Detect the local claude CLI binary and check auth status."""
+    cli_path = settings.resolve_cli_path()
+    if not cli_path:
+        return CliStatus(installed=False)
+
+    status = CliStatus(installed=True, path=cli_path)
+
+    # Get version — output is e.g. "2.1.37 (Claude Code)"
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            cli_path, "--version",
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=10)
+        if proc.returncode == 0:
+            raw = stdout.decode().strip()
+            # Parse "2.1.37 (Claude Code)" into version + cli_name
+            match = re.match(r"^([\d.]+)\s*\((.+)\)$", raw)
+            if match:
+                status.version = match.group(1)
+                status.cli_name = match.group(2)
+            else:
+                status.version = raw
+    except Exception as e:
+        logger.warning(f"Could not get claude CLI version: {e}")
+
+    # Check authentication by running a quick probe with the cheapest model
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            cli_path, "-p", "respond with only the word OK", "--max-turns", "1",
+            "--output-format", "json",
+            "--model", "claude-haiku-4-5-20251001",
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=30)
+        if proc.returncode == 0:
+            status.authenticated = True
+            status.account = "Claude Code subscription"
+        else:
+            err_text = stderr.decode().strip()
+            if "not logged in" in err_text.lower() or "auth" in err_text.lower():
+                status.authenticated = False
+            else:
+                # CLI ran but may have failed for other reasons — still consider it authenticated
+                status.authenticated = True
+                status.account = "Claude Code subscription"
+    except asyncio.TimeoutError:
+        # Timeout likely means it's trying to run — consider it installed but status unknown
+        status.authenticated = True
+        status.account = "Claude Code subscription (probe timed out)"
+    except Exception as e:
+        logger.warning(f"Could not verify claude CLI auth: {e}")
+
+    return status
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    global _cli_status
+
     # Startup
     logging.basicConfig(
         level=getattr(logging, settings.log_level.upper()),
@@ -25,6 +91,19 @@ async def lifespan(app: FastAPI):
 
     from core.session_store import session_store
     await session_store.initialize()
+
+    # Detect local claude CLI
+    _cli_status = await detect_cli()
+    if _cli_status.installed:
+        logger.info(
+            f"Claude CLI found: {_cli_status.path} "
+            f"(version: {_cli_status.version}, auth: {_cli_status.authenticated})"
+        )
+    else:
+        logger.warning(
+            "Claude CLI not found! Install it with: npm install -g @anthropic-ai/claude-code\n"
+            "Or set CLAUDE_CLI_PATH in .env to the path of your claude binary."
+        )
 
     yield
 
@@ -67,12 +146,33 @@ async def health_check():
         app_name=settings.app_name,
         version=settings.app_version,
         environment=settings.environment,
+        cli=_cli_status,
     )
 
 
 @app.get("/")
 async def root():
-    return {"name": settings.app_name, "version": settings.app_version, "status": "running"}
+    return {
+        "name": settings.app_name,
+        "version": settings.app_version,
+        "status": "running",
+        "cli_installed": _cli_status.installed,
+        "cli_authenticated": _cli_status.authenticated,
+    }
+
+
+# CLI status endpoint
+@app.get("/api/v1/cli/status", response_model=CliStatus)
+async def cli_status():
+    return _cli_status
+
+
+@app.post("/api/v1/cli/refresh", response_model=CliStatus)
+async def cli_refresh():
+    """Re-detect the claude CLI (e.g. after user logs in)."""
+    global _cli_status
+    _cli_status = await detect_cli()
+    return _cli_status
 
 
 # Register feature routers

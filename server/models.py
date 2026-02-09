@@ -49,8 +49,18 @@ class ChatResult(BaseModel):
     result: str | None = None
 
 
+class CliStatus(BaseModel):
+    installed: bool = False
+    path: str | None = None
+    version: str | None = None
+    cli_name: str | None = None
+    authenticated: bool = False
+    account: str | None = None
+
+
 class HealthResponse(BaseModel):
     status: str = "ok"
     app_name: str
     version: str
     environment: str
+    cli: CliStatus

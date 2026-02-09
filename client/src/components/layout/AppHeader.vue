@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { FolderOpen, Wifi, WifiOff } from 'lucide-vue-next'
+import { FolderOpen, Wifi, WifiOff, Terminal, ShieldCheck, ShieldAlert } from 'lucide-vue-next'
 import { useWebSocket } from '@/composables/useWebSocket'
 import { useSettingsStore } from '@/stores/settings'
 import { useProjectStore } from '@/stores/project'
@@ -60,7 +60,31 @@ function modelLabel(id: string): string {
       {{ modelLabel(settingsStore.model) }}
     </span>
 
-    <!-- Connection status -->
+    <!-- CLI status badge -->
+    <div
+      class="flex items-center gap-1.5 px-2 py-1 rounded text-xs shrink-0"
+      :class="{
+        'bg-success-500/10 text-success-500': settingsStore.cliReady,
+        'bg-error-500/10 text-error-500': settingsStore.cliStatus.installed && !settingsStore.cliStatus.authenticated,
+        'bg-surface-800 text-surface-500': !settingsStore.cliStatus.installed,
+      }"
+      :title="settingsStore.cliStatus.path || 'Claude CLI not found'"
+    >
+      <component
+        :is="settingsStore.cliReady ? ShieldCheck : settingsStore.cliStatus.installed ? ShieldAlert : Terminal"
+        class="w-3.5 h-3.5"
+      />
+      <span class="hidden sm:inline">
+        <template v-if="settingsStore.cliReady">CLI</template>
+        <template v-else-if="settingsStore.cliStatus.installed">Not authed</template>
+        <template v-else>No CLI</template>
+      </span>
+      <span v-if="settingsStore.cliStatus.version" class="hidden md:inline text-surface-500">
+        {{ settingsStore.cliStatus.version }}
+      </span>
+    </div>
+
+    <!-- WebSocket connection status -->
     <div class="flex items-center gap-1.5 shrink-0">
       <div
         class="w-2 h-2 rounded-full"

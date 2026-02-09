@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { Send, Square } from 'lucide-vue-next'
 import { useChatStore } from '@/stores/chat'
+import { useSettingsStore } from '@/stores/settings'
 
 const emit = defineEmits<{
   send: [text: string]
@@ -9,12 +10,13 @@ const emit = defineEmits<{
 }>()
 
 const chatStore = useChatStore()
+const settingsStore = useSettingsStore()
 const input = ref('')
 const textareaRef = ref<HTMLTextAreaElement>()
 
 function handleSend() {
   const text = input.value.trim()
-  if (!text || chatStore.isStreaming) return
+  if (!text || chatStore.isStreaming || !settingsStore.cliReady) return
   emit('send', text)
   input.value = ''
   // Reset textarea height
@@ -49,7 +51,8 @@ function autoResize(e: Event) {
         v-model="input"
         rows="1"
         class="flex-1 bg-surface-800 border border-surface-700 rounded-lg px-4 py-3 text-sm text-surface-100 placeholder-surface-500 resize-none focus:outline-none focus:border-accent-500 transition-colors"
-        placeholder="Send a message... (Enter to send, Shift+Enter for new line)"
+        :placeholder="settingsStore.cliReady ? 'Send a message... (Enter to send, Shift+Enter for new line)' : 'Claude CLI not ready — check Settings'"
+        :disabled="!settingsStore.cliReady"
         @keydown="handleKeydown"
         @input="autoResize"
       />
@@ -64,7 +67,7 @@ function autoResize(e: Event) {
       <button
         v-else
         class="p-3 rounded-lg bg-accent-500 text-white hover:bg-accent-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-        :disabled="!input.trim()"
+        :disabled="!input.trim() || !settingsStore.cliReady"
         @click="handleSend"
         title="Send message"
       >
