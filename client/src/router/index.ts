@@ -37,6 +37,21 @@ const router = createRouter({
           name: 'deploy',
           component: () => import('@/views/DeployView.vue'),
         },
+        {
+          path: 'skills',
+          name: 'skills',
+          component: () => import('@/views/SkillsView.vue'),
+        },
+        {
+          path: 'agents',
+          name: 'agents',
+          component: () => import('@/views/AgentsView.vue'),
+        },
+        {
+          path: 'plugins',
+          name: 'plugins',
+          component: () => import('@/views/PluginsView.vue'),
+        },
       ],
     },
   ],

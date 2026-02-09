@@ -7,6 +7,9 @@ import {
   GitBranch,
   Settings,
   Rocket,
+  Wand2,
+  Bot,
+  Puzzle,
 } from 'lucide-vue-next'
 
 const route = useRoute()
@@ -17,6 +20,9 @@ const navItems = [
   { name: 'files', path: '/files', icon: FolderOpen, label: 'Files' },
   { name: 'git', path: '/git', icon: GitBranch, label: 'Git' },
   { name: 'deploy', path: '/deploy', icon: Rocket, label: 'Deploy' },
+  { name: 'skills', path: '/skills', icon: Wand2, label: 'Skills' },
+  { name: 'agents', path: '/agents', icon: Bot, label: 'Agents' },
+  { name: 'plugins', path: '/plugins', icon: Puzzle, label: 'Plugins' },
   { name: 'settings', path: '/settings', icon: Settings, label: 'Settings' },
 ]
 

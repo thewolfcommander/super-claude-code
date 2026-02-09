@@ -43,3 +43,30 @@ class CodeServerError(DashboardException):
             code="CODE_SERVER_ERROR",
             status_code=500,
         )
+
+
+class SkillNotFoundError(DashboardException):
+    def __init__(self, path: str):
+        super().__init__(
+            message=f"Skill not found: {path}",
+            code="SKILL_NOT_FOUND",
+            status_code=404,
+        )
+
+
+class AgentNotFoundError(DashboardException):
+    def __init__(self, path: str):
+        super().__init__(
+            message=f"Agent not found: {path}",
+            code="AGENT_NOT_FOUND",
+            status_code=404,
+        )
+
+
+class PluginError(DashboardException):
+    def __init__(self, message: str):
+        super().__init__(
+            message=f"Plugin error: {message}",
+            code="PLUGIN_ERROR",
+            status_code=500,
+        )

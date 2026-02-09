@@ -212,6 +212,9 @@ from features.config.router import router as config_router  # noqa: E402
 from features.deploy.router import router as deploy_router  # noqa: E402
 from features.commands.router import router as commands_router  # noqa: E402
 from features.code_server.router import router as code_server_router  # noqa: E402
+from features.skills.router import router as skills_router  # noqa: E402
+from features.agents.router import router as agents_router  # noqa: E402
+from features.plugins.router import router as plugins_router  # noqa: E402
 
 app.include_router(chat_router)
 app.include_router(sessions_router, prefix="/api/v1/sessions", tags=["sessions"])
@@ -221,3 +224,6 @@ app.include_router(config_router, prefix="/api/v1/config", tags=["config"])
 app.include_router(deploy_router, prefix="/api/v1/deploy", tags=["deploy"])
 app.include_router(commands_router, prefix="/api/v1/commands", tags=["commands"])
 app.include_router(code_server_router, prefix="/api/v1/code-server", tags=["code-server"])
+app.include_router(skills_router, prefix="/api/v1/skills", tags=["skills"])
+app.include_router(agents_router, prefix="/api/v1/agents", tags=["agents"])
+app.include_router(plugins_router, prefix="/api/v1/plugins", tags=["plugins"])
